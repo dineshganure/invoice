@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import BillingForm from './components/BillingForm.jsx';
 import Invoice from './components/Invoice.jsx';
-import { emptyBill, sampleBill, validate } from './billing.js';
-import { downloadPdf } from './pdf.js';
+import { emptyBill, money, sampleBill, totals, validate } from './billing.js';
+import { createPdfFile, downloadPdf } from './pdf.js';
 
 export default function App() {
   const [bill, setBill] = useState(emptyBill);
@@ -35,6 +35,36 @@ export default function App() {
       setStatus(`Could not create the PDF: ${err.message}`);
     }
   };
+  const share = async () => {
+    if (!ready()) return;
+    try {
+      const file = await createPdfFile(bill);
+      const shareData = {
+        title: `Bill ${bill.billNo}`,
+        text: `Bill ${bill.billNo} for ${bill.customer} - Rs. ${money(totals(bill).grand)}`,
+        files: [file],
+      };
+      const canShareFiles = typeof navigator.share === 'function'
+        && (!navigator.canShare || navigator.canShare({ files: [file] }));
+
+      if (canShareFiles) {
+        await navigator.share(shareData);
+        setStatus('Bill shared.');
+        return;
+      }
+
+      await downloadPdf(bill);
+      const message = `${shareData.text}\n\nPDF downloaded. Please attach the downloaded bill in WhatsApp.`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+      setStatus('PDF downloaded and WhatsApp opened.');
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        setStatus('Sharing cancelled.');
+      } else {
+        setStatus(`Could not share the PDF: ${err.message}`);
+      }
+    }
+  };
   const clear = () => {
     if (!window.confirm('Clear all details of this bill?')) return;
     setBill(emptyBill());
@@ -58,6 +88,7 @@ export default function App() {
             <button type="button" className="primary" onClick={generate}>Generate Bill</button>
             <button type="button" onClick={print}>Print Bill</button>
             <button type="button" onClick={download}>Download PDF</button>
+            <button type="button" onClick={share}>Share Bill</button>
             <button type="button" className="danger" onClick={clear}>Clear Form</button>
           </div>
           <p className="status" role="status">{status}</p>

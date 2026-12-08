@@ -1,7 +1,11 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { PAGE, layoutInvoice } from './layout.js';
 
-export async function downloadPdf(bill) {
+export function pdfFileName(bill) {
+  return `Bill-${bill.billNo}-${bill.customer}`.trim().replace(/[^A-Za-z0-9]+/g, '-') + '.pdf';
+}
+
+export async function createPdfFile(bill) {
   const doc = await PDFDocument.create();
   doc.setTitle(`Bill ${bill.billNo} - Shivaganga Traders`);
   const fonts = {
@@ -28,10 +32,17 @@ export async function downloadPdf(bill) {
     }
   }
 
-  const url = URL.createObjectURL(new Blob([await doc.save()], { type: 'application/pdf' }));
+  const fileName = pdfFileName(bill);
+  const bytes = await doc.save();
+  return new File([bytes], fileName, { type: 'application/pdf' });
+}
+
+export async function downloadPdf(bill) {
+  const file = await createPdfFile(bill);
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `Bill-${bill.billNo}-${bill.customer}`.trim().replace(/[^A-Za-z0-9]+/g, '-') + '.pdf';
+  link.download = file.name;
   document.body.appendChild(link);
   link.click();
   link.remove();
