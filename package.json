@@ -1,0 +1,12 @@
+{
+  "name": "shivaganga-billing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node build.mjs --serve",
+    "build": "node build.mjs"
+  },
+  "dependencies": { "@pdf-lib/standard-fonts": "^1.0.0", "pdf-lib": "^1.17.1", "react": "^19.2.0", "react-dom": "^19.2.0" },
+  "devDependencies": { "esbuild": ">=0.24.0" }
+}
